@@ -25,8 +25,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-test.txt
 
-      - name: Build Docker image
-        run: docker compose build
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image with cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: docker-web-server:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+
+      - name: Validate Nginx configuration
+        run: docker run --rm docker-web-server:local nginx -t
 
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
@@ -39,7 +53,8 @@ jobs:
           severity: HIGH,CRITICAL
 
       - name: Start Docker container
-        run: docker compose up -d
+        run: docker compose up -d --no-build
+
 
       - name: Run automated tests
         run: pytest -v
