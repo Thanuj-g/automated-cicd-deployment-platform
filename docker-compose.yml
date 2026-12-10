@@ -1,5 +1,6 @@
 services:
   web:
+    image: docker-web-server:local
     build:
       context: .
       dockerfile: Dockerfile
