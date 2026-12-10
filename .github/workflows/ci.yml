@@ -44,7 +44,26 @@ jobs:
       - name: Run automated tests
         run: pytest -v
 
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push Docker image to Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          IMAGE_NAME="${DOCKERHUB_USERNAME}/automated-cicd-deployment-platform"
+
+          docker tag docker-web-server:local "${IMAGE_NAME}:latest"
+          docker tag docker-web-server:local "${IMAGE_NAME}:${GITHUB_SHA}"
+
+          docker push "${IMAGE_NAME}:latest"
+          docker push "${IMAGE_NAME}:${GITHUB_SHA}"
+
       - name: Stop Docker containers
         if: always()
         run: docker compose down
-
